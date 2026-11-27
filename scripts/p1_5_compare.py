@@ -15,19 +15,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from utils.viser_test import POSE_CONNECTIONS
 import scripts.p1_4_extra_post_processing as extra
-from scripts.p1_4_extra_post_processing import find_spikes
 
-NAME = sys.argv[1] if len(sys.argv) > 1 else "osa_shoot_0211_0226"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "7mlc_shoot_0151_0155"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "data", "raw_videos", "Shoot", f"{NAME}.mp4")
 PROC = os.path.join(ROOT, "data", "processed")
 OUT = os.path.join(ROOT, "data", "figures", NAME)
 os.makedirs(OUT, exist_ok=True)
 
 # 이 클립의 구간 (영상을 보고 정함). 다른 영상이면 바꿀 것
-STILL = range(0, 234)                 # 서 있는 구간: 떨림 측정용
-REAL_FAST = {"run-up steps (L foot 31)": (31, 236, 256),
-             "stand-up (L wrist 15)": (15, 380, 396)}  # 지우면 안 되는 진짜 빠른 동작
-SHOW_FRAMES = [237, 299, 389]         # 뼈대 캡처할 프레임
+STILL = range(60, 101)                # 차고 난 뒤 자세를 유지하는 구간: 떨림 측정용
+REAL_FAST = {"arm swing down (L wrist 15)": (15, 29, 45),  # 원본이 깨끗한(오류 없는) 빠른 동작만 쓴다
+             "follow-through (R foot 32)": (32, 29, 46)}  # 지우면 안 되는 진짜 빠른 동작
+SHOW_FRAMES = [14, 20, 24]            # 뼈대 캡처할 프레임: 팔 뒤바뀜, 다리 뒤바뀜, 차는 순간
 BONES = {
     "L upper arm (11-13)": (11, 13), "R upper arm (12-14)": (12, 14),
     "L thigh (23-25)": (23, 25), "R thigh (24-26)": (24, 26),
@@ -45,7 +44,7 @@ fps = cap.get(cv2.CAP_PROP_FPS)
 assert int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) == len(raw)
 T = len(raw)
 t = np.arange(T) / fps
-bad = find_spikes(raw)                # 추가 보정이 오류로 보고 고친 값
+_, bad, swapped = extra.extra_post_process(raw)   # 추가 보정이 오류로 보고 고친 값, 좌우를 바꾼 프레임
 bad_frames = np.where(bad.any(1))[0]
 
 
@@ -80,9 +79,9 @@ def peak_kept(s, j, lo, hi):
 
 
 metric("frames with a jump > 100mm", lambda s: int((step_mm(s).max(1) > 100).sum()), "frames")
-metric("jitter while standing (all joints, mean move/frame)", jitter, "mm")
-metric("jitter while standing (feet 27-32)", lambda s: jitter(s, slice(27, 33)), "mm")
-metric("hip up/down bob while standing (mean |dy|/frame)",
+metric("jitter while holding pose (all joints, mean move/frame)", jitter, "mm")
+metric("jitter while holding pose (feet 27-32)", lambda s: jitter(s, slice(27, 33)), "mm")
+metric("hip up/down bob while holding pose (mean |dy|/frame)",
        lambda s: np.abs(np.diff(s[STILL, 23:25, 1].mean(1))).mean() * 1000, "mm")
 for name, (a, b) in BONES.items():
     metric(f"bone length std: {name}", lambda s, a=a, b=b: bone(s, a, b).std(), "cm")
@@ -93,8 +92,9 @@ good = ~bad
 metric("change from raw on frames NOT marked as error (hip-centered)",
        lambda s: np.linalg.norm(hip_centered(s) - hip_centered(raw), axis=2)[good].mean() * 1000, "mm")
 
-lines = [f"{NAME}: {T} frames. extra post-processing treated {bad.sum()} joint values in frames "
-         f"{bad_frames.tolist()} as errors",
+lines = [f"{NAME}: {T} frames. extra post-processing swapped left/right back in frames "
+         f"arms {np.where(swapped[:, 0])[0].tolist()}, legs {np.where(swapped[:, 1])[0].tolist()}",
+         f"and treated {bad.sum()} joint values in frames {bad_frames.tolist()} as errors",
          f"{'metric':62s} {'raw':>9s} {'provided':>9s} {'+extra':>9s}"]
 for label, vals, unit in rows:
     lines.append(f"{label:62s} " + " ".join(f"{x:9.2f}" for x in vals) + f"  {unit}")
@@ -106,7 +106,7 @@ lines += ["", "smoothing window sweep (provided + extra, only SMOOTH_WIN changed
 default_win = extra.SMOOTH_WIN
 for w in (5, 7, 9, 11, 15, 21):
     extra.SMOOTH_WIN = w
-    s, _ = extra.extra_post_process(raw)
+    s = extra.extra_post_process(raw)[0]
     lines.append(f"{w:6d} {jitter(s):16.2f} {jitter(s, slice(27, 33)):17.2f}"
                  + "".join(f" {peak_kept(s, j, lo, hi):30.0f}" for j, lo, hi in REAL_FAST.values())
                  + ("   <- used" if w == default_win else ""))
@@ -131,14 +131,15 @@ axes[-1].set_xlabel("time (s)")
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "cmp1_provided_ground.png"), dpi=120); plt.close(fig)
 
 # ---------- 그림 2: 관절 좌표 확대 비교 (엉덩이 기준 좌표) ----------
-ZOOMS = [("Error: leg glitch while standing still", 27, 280, 312),
-         ("Error: left-hand depth zigzag (low visibility)", 15, 226, 246),
-         ("Real motion kept: run-up steps", 31, 236, 256),
-         ("Real motion kept: fast stand-up", 15, 378, 398)]
+# (제목, 관절, 시작, 끝, 축). 축이 None 이면 가장 크게 움직이는 축
+ZOOMS = [("Error: left/right legs swapped for one frame", 31, 10, 36, 1),
+         ("Error: hidden left arm zigzags during the run-up", 15, 0, 30, 1),
+         ("Real motion kept: follow-through of the kicking foot", 32, 28, 50, None),
+         ("Side effect: backswing height of the kicking foot is lowered", 32, 10, 36, 1)]
 fig, axes = plt.subplots(len(ZOOMS), 1, figsize=(12, 12))
-for ax, (title, j, lo, hi) in zip(axes, ZOOMS):
+for ax, (title, j, lo, hi, k) in zip(axes, ZOOMS):
     r = hip_centered(raw)[lo:hi, j]
-    k = int(np.ptp(r, axis=0).argmax())   # 가장 크게 움직이는 축
+    k = int(np.ptp(r, axis=0).argmax()) if k is None else k
     for name, s in V.items():
         ax.plot(t[lo:hi], hip_centered(s)[lo:hi, j, k], color=COLORS[name], lw=1.5,
                 marker=".", label=name, ls="--" if name == "provided" else "-")

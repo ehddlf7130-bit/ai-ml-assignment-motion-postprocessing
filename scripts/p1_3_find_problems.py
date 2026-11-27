@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from utils.viser_test import POSE_CONNECTIONS
 
-NAME = sys.argv[1] if len(sys.argv) > 1 else "osa_shoot_0211_0226"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "7mlc_shoot_0151_0155"
 VIDEO = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "data", "raw_videos", "Shoot", f"{NAME}.mp4")
 RAW = os.path.join(ROOT, "data", "processed", f"{NAME}_raw.npy")
 OUT = os.path.join(ROOT, "data", "figures", NAME)

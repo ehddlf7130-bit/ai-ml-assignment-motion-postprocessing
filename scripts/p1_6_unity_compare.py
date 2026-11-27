@@ -12,11 +12,11 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR_PROVIDED, DIR_EXTRA = sys.argv[1], sys.argv[2]
-NAME = sys.argv[3] if len(sys.argv) > 3 else "osa_shoot_0211_0226"
+NAME = sys.argv[3] if len(sys.argv) > 3 else "7mlc_shoot_0151_0155"
 VIDEO = sys.argv[4] if len(sys.argv) > 4 else os.path.join(ROOT, "data", "raw_videos", "Shoot", f"{NAME}.mp4")
 OUT = os.path.join(ROOT, "data", "figures", NAME)
-STILLS = [291, 296, 299]  # 오류 직전(기준), 멈춘 자세에서 다리 오류, 좌우 뒤바뀜
-UNITY_CROP = (213, 200, 1067, 680)  # 1280x720 캡처에서 캐릭터 주변만 16:9로 확대 (x0, y0, x1, y1)
+STILLS = [14, 20, 24]  # 팔 좌우 뒤바뀜, 다리 좌우 뒤바뀜, 차기 직전
+UNITY_CROP = (0, 0, 1280, 720)  # 캐릭터가 위아래, 좌우로 많이 움직여서 1280x720 캡처 전체를 쓴다
 W, H, BAR = 640, 360, 56  # 높이 416: 동영상 코덱이 요구하는 16의 배수
 LABELS = ["Video", "Unity: provided method", "Unity: provided + extra"]
 
