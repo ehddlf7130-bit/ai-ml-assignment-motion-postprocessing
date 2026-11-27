@@ -1,0 +1,24 @@
+# 과제 2 파일만 올린다. 그 밖의 수업 스크립트, 원본 영상(저작권), .venv 는 제외
+/*
+!/README.md
+!/.gitignore
+!/environment.yml
+!/scripts/
+!/utils/
+!/data/
+
+/scripts/*
+!/scripts/__init__.py
+!/scripts/p1_*.py
+
+/data/*
+!/data/source/
+/data/source/*
+!/data/source/cut_clip.py
+!/data/raw_videos/
+!/data/raw_keypoints/
+/data/raw_keypoints/__init__.py
+!/data/processed/
+!/data/figures/
+
+__pycache__/
