@@ -34,6 +34,8 @@ scripts/
   p1_3_find_problems.py         문제 찾기: 떨림, 튀는 값, 뼈 길이 그래프
   p1_4_extra_post_processing.py 추가 보정 (보너스)
   p1_5_compare.py               보정 전후 비교: 그래프, 뼈대 캡처, 수치 표
+  p1_6_unity_compare.py         보너스 시각화: 영상과 Unity 캐릭터 2개를 나란히 붙인 영상
+unity/MotionCapture.cs          보너스 시각화: Unity 배치 모드에서 캐릭터 동작을 프레임마다 캡처
 utils/viser_test.py             수업 코드: Viser 3D 뷰어, 뼈 연결 정보
 data/source/cut_clip.py         원본 영상에서 구간을 잘라내는 스크립트
 data/raw_videos/Shoot/          잘라낸 클립
@@ -174,6 +176,45 @@ python scripts/p1_5_compare.py
 | **7 (사용)** | 5.98 | 4.89 | 78% | 39% |
 | 11 | 5.58 | 4.38 | 71% | 32% |
 | 21 | 4.80 | 3.59 | 35% | 21% |
+
+## Unity 시각화 (보너스)
+
+수업 Unity 프로젝트의 BlazePose 장면에서, 두 CSV의 동작을 캐릭터에 입혀 나란히 비교했습니다. 비교한 CSV는 `_target.csv`(제공된 보정)와 `_extra.csv`(제공 + 추가 보정)입니다.
+
+- **결과 영상**: [`unity_compare.mp4`](data/figures/osa_shoot_0211_0226/unity_compare.mp4) (왼쪽부터 원본 영상, 제공된 보정, 제공 + 추가 보정)
+- **확인되는 차이**: 9.7–10초(291–301프레임)에서 원본 영상 속 사람은 멈춰 있습니다.
+  - 제공된 보정을 입힌 캐릭터는 이 구간에서 몸이 기울고 낮아집니다.
+  - 추가 보정을 입힌 캐릭터는 같은 자세를 유지합니다.
+
+![Unity 비교](data/figures/osa_shoot_0211_0226/unity_compare_stills.png)
+
+알아 둘 점이 세 가지 있습니다.
+- **Unity가 CSV를 불러올 때 앞뒤 2프레임 이동평균을 한 번 더 적용합니다** (`BlazePoseDataFile.ImportCSVData`). 두 CSV에 똑같이 적용되므로 비교에는 영향이 없습니다.
+- **Unity는 뼈의 방향과 엉덩이 위치만 캐릭터에 입힙니다.** 그래서 뼈 길이 고정의 효과는 Unity 화면에 드러나지 않습니다. 캐릭터의 뼈 길이는 모델에 고정되어 있기 때문입니다.
+- **캐릭터 자세가 원본 영상과 정확히 같지는 않습니다.** 예를 들어 뒤로 뻗은 다리가 굽혀져 보입니다. 이는 수업 Unity 코드의 리타게팅 방식에서 오는 한계입니다.
+
+### 만드는 방법
+
+수업 Unity 프로젝트는 Unity 2022.3.62f3용입니다. 이 PC에는 Unity 6만 설치되어 있어서, 다음 순서로 진행했습니다.
+
+1. 프로젝트를 복사합니다.
+2. 복사본의 `Packages/manifest.json`에서 Unity 6에 없는 패키지 4개를 뺍니다: `com.unity.ide.vscode`, `com.unity.toolchain.linux-x86_64`, `com.unity.collab-proxy`, `com.unity.feature.development`.
+3. 복사본을 Unity 6000.0.62f1로 엽니다. 수업 Unity 코드는 고치지 않았습니다.
+4. `unity/MotionCapture.cs`를 복사본의 `Assets/Editor/`에 넣습니다.
+5. 아래 명령을 CSV마다 한 번씩 실행합니다.
+
+```bash
+Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit \
+  -captureCsv data/processed/osa_shoot_0211_0226_target.csv -captureOut <PNG 폴더 1>
+Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit \
+  -captureCsv data/processed/osa_shoot_0211_0226_extra.csv -captureOut <PNG 폴더 2>
+
+python scripts/p1_6_unity_compare.py <PNG 폴더 1> <PNG 폴더 2>
+```
+
+`MotionCapture.Run`이 하는 일은 다음과 같습니다.
+- Play 모드에서 인스펙터 버튼을 누르면 실행되던 수업 코드의 함수를 그대로 호출합니다: CSV 불러오기, Humanoid 뼈 연결, `UpdateBlazePose`.
+- 매 프레임 Main Camera 화면을 PNG로 저장합니다.
 
 ## 남은 한계
 
