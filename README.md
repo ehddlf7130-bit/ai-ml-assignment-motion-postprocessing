@@ -35,6 +35,7 @@ scripts/
   p1_4_extra_post_processing.py 추가 보정 (보너스)
   p1_5_compare.py               보정 전후 비교: 그래프, 뼈대 캡처, 수치 표
   p1_6_unity_compare.py         보너스 시각화: 영상과 Unity 캐릭터 2개를 나란히 붙인 영상
+report/build_report.py          보고서 PPT 만들기 (수업 템플릿에 내용, 그림, 표를 채움)
 unity/MotionCapture.cs          보너스 시각화: Unity 배치 모드에서 캐릭터 동작을 프레임마다 캡처
 utils/viser_test.py             수업 코드: Viser 3D 뷰어, 뼈 연결 정보
 data/source/cut_clip.py         원본 영상에서 구간을 잘라내는 스크립트
@@ -55,12 +56,12 @@ Python 3.10이 필요합니다. `mediapipe==0.10.21`의 `mp.solutions`는 Python
 # conda를 쓰는 경우
 conda env create -f environment.yml
 conda activate ai_ml_final
-pip install yt-dlp
+pip install yt-dlp python-pptx
 
 # conda 없이 venv를 쓰는 경우 (과제에 필요한 패키지만)
 python -m venv .venv
 .venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
-pip install mediapipe==0.10.21 opencv-python==4.11.0.86 protobuf==4.25.3 numpy==1.26.4 scipy pandas matplotlib viser pytubefix tqdm imageio-ffmpeg yt-dlp
+pip install mediapipe==0.10.21 opencv-python==4.11.0.86 protobuf==4.25.3 numpy==1.26.4 scipy pandas matplotlib viser pytubefix tqdm imageio-ffmpeg yt-dlp python-pptx
 ```
 
 알아 둘 점이 두 가지 있습니다.
@@ -103,6 +104,17 @@ python scripts/p1_5_compare.py
 ```bash
 python -c "import sys, numpy as np; sys.path.insert(0, '.'); from utils.viser_test import PoseViser; d = 'data/processed/7mlc_shoot_0151_0155_'; PoseViser(fps=30).play_two_sequences(np.load(d + 'target.npy'), np.load(d + 'extra.npy'))"
 ```
+
+## 보고서(PPT) 만들기
+
+`report/build_report.py`가 수업 템플릿의 안내 문구를 지우고 내용, 그림, 표를 채웁니다. 수업 템플릿 파일은 저장소에 올리지 않았습니다.
+
+```bash
+python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_0151_0155 <저장할 파일.pptx> "이름 / 학번 : 홍길동 2020000000"
+```
+
+- 마지막 인자는 표지에 들어갈 문구입니다. 빼면 "이름 / 학번 :"만 들어갑니다.
+- 본문의 수치와 문장은 `compare_summary.txt`를 보고 스크립트에 직접 적은 것입니다. 보정 결과가 바뀌면 스크립트의 문장도 같이 고쳐야 합니다.
 
 ## 찾은 문제 (`p1_3_find_problems.py`)
 
