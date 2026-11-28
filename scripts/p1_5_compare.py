@@ -128,10 +128,16 @@ print("\n".join(lines))
 
 # ---------- 그림 1: 제공된 보정이 하는 일 (발을 바닥에 맞춤) ----------
 fig, axes = plt.subplots(2, 1, figsize=(12, 6), sharex=True)
-for k in ("raw", "provided"):
-    s = V[k]
-    axes[0].plot(t, np.minimum(s[:, 31, 1], s[:, 32, 1]), color=COLORS[k], lw=1, label=LABELS[k])
-    axes[1].plot(t, s[:, 23:25, 1].mean(1), color=COLORS[k], lw=1, label=LABELS[k])
+# 원본은 엉덩이가 높이 0이라 그대로 그리면 보정 후 선과 80cm 떨어져 따로 논다.
+# 같은 높이에서 겹쳐 보이도록, 원본은 몸 전체를 한 번만(전체 프레임 발 높이 중앙값만큼) 올려서 그린다
+foot_raw = np.minimum(raw[:, 31, 1], raw[:, 32, 1])
+lift = -np.median(foot_raw)
+raw_label = "원본 (몸 전체를 한 번만 올려 바닥에 맞춤)"
+axes[0].plot(t, foot_raw + lift, color="dimgray", lw=2, ls="--", label=raw_label)
+axes[1].plot(t, raw[:, 23:25, 1].mean(1) + lift, color="dimgray", lw=2, ls="--", label=raw_label)
+s = V["provided"]
+axes[0].plot(t, np.minimum(s[:, 31, 1], s[:, 32, 1]), color=COLORS["provided"], lw=2.5, label="제공된 보정 (매 프레임 따로 맞춤)")
+axes[1].plot(t, s[:, 23:25, 1].mean(1), color=COLORS["provided"], lw=2.5, label="제공된 보정 (매 프레임 따로 맞춤)")
 axes[0].set_ylabel("가장 낮은 발의\n높이 (m)"); axes[0].set_title(
     "제공된 보정이 하는 일: 매 프레임 가장 낮은 발이 높이 0(바닥)에 오도록 몸 전체를 옮긴다")
 axes[1].set_ylabel("엉덩이 높이 (m)"); axes[1].set_title(
@@ -139,10 +145,11 @@ axes[1].set_ylabel("엉덩이 높이 (m)"); axes[1].set_title(
 hip = V["provided"][:, 23:25, 1].mean(1)
 i = int(np.diff(hip).argmin()) + 1   # 한 프레임에 가장 크게 내려간 곳
 axes[1].annotate(f"{t[i]:.2f}초: 한 프레임 만에 엉덩이가 {(hip[i - 1] - hip[i]) * 100:.0f}cm 내려감",
-                 xy=(t[i], hip[i]), xytext=(t[i] + 0.4, hip[i] - 0.2), fontsize=14, color="tab:red",
+                 xy=(t[i], hip[i]), xytext=(t[i] + 0.3, hip[i] + 0.04), fontsize=14, color="tab:red",
                  arrowprops=dict(arrowstyle="->", color="tab:red"))
+axes[0].legend(loc="upper right", fontsize=11); axes[1].legend(loc="lower right", fontsize=11)
 for ax in axes:
-    ax.legend(loc="upper right"); ax.grid(alpha=0.3)
+    ax.grid(alpha=0.3)
 axes[-1].set_xlabel("시간 (초)")
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "cmp1_provided_ground.png"), dpi=120); plt.close(fig)
 
