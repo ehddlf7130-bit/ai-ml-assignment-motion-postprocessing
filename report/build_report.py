@@ -166,6 +166,7 @@ text(s2, 11.05, 2.0, 1.85, 3.2, [
     [("아래", {"bold": True}), (" Unity 캐릭터 (보정 전 데이터)", {})],
     [("영상에서는 세 프레임 모두 오른다리가 뒤에 있다. 데이터는 20프레임에서만 다리 좌우가 뒤바뀌어, 캐릭터가 무릎을 꿇은 듯 무너진다", {})],
 ], size=10.5)
+s2.shapes[-1].text_frame.paragraphs[0].add_line_break()   # 사용자가 PPT에서 넣은 줄바꿈 (위/아래 설명 사이 간격)
 picture(s2, fig("fig2_step_distance.png"), 6.55, 5.3, w=6.3)
 
 # ---------- 3. Post-Processing ----------
