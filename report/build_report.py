@@ -139,6 +139,10 @@ for s in (s2, s3, s4, s5):
 
 # ---------- 1. 표지: 이름, 학번 칸 ----------
 text(s1, 0.8, 4.6, 6, 0.4, [[(COVER, {"size": 16, "color": WHITE})]])
+# 템플릿 표지는 "Assignment 02"지만 공지는 Assignment 3이라 번호만 바꾼다 (글꼴, 색은 템플릿 그대로)
+title = [r for sh in s1.shapes if sh.has_text_frame for p_ in sh.text_frame.paragraphs for r in p_.runs if "Assignment" in r.text]
+assert len(title) == 1, title
+title[0].text = title[0].text.replace("02", "03")
 
 # ---------- 2. Data Acquisition & Problem Identification ----------
 L, LW = 0.48, 5.7
