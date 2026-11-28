@@ -1,5 +1,5 @@
 # 3단계 보너스: 제공된 높이 보정 앞에 추가 보정 4가지를 넣는다.
-#   (0) 좌우 뒤바뀜 되돌리기  (1) 튄 값 제거 + 보간  (2) Savitzky-Golay 스무딩  (3) 팔다리 뼈 길이 고정
+#   (0) 좌우 뒤바뀜 되돌리기  (1) 튄 값을 중앙값으로 바꾸기  (2) Savitzky-Golay 스무딩  (3) 팔다리 뼈 길이 고정
 #   -> (4) 제공된 높이 보정
 # 사용법 (final_project 폴더에서): python scripts/p1_4_extra_post_processing.py [이름]
 # 결과: data/processed/<이름>_extra.npy, <이름>_extra.csv (Unity용)
@@ -17,6 +17,7 @@ from scripts.p1_2_post_processing import create_height_corrected_target, export_
 SPIKE_WIN = 7     # 중앙값 창 (프레임). 7프레임 안에서 튀었다 돌아오는 값만 잡는다
 SPIKE_MM = 150    # 중앙값에서 이만큼 벗어나면 튄 값. 빠른 슛 동작을 지우지 않도록 150mm
 GAP = 3           # 같은 관절의 튄 값 사이가 이 프레임 수 이내면 그 사이도 오류로 본다
+REPLACE_WIN = 5   # 튄 값을 바꿀 중앙값 창 (프레임)
 SMOOTH_WIN = 7    # Savitzky-Golay 창 (프레임, 30fps에서 0.23초)
 SMOOTH_ORDER = 2
 SWAP_RATIO = 0.6  # 좌우를 바꿨을 때 이전 프레임과의 거리가 이 배수 미만이면 뒤바뀐 것으로 본다
@@ -74,15 +75,12 @@ def find_spikes(seq):
     return binary_dilation(bad, structure=np.ones((3, 1)))
 
 
-def interpolate(seq, bad):
-    """튄 값을 같은 관절의 앞뒤 정상 프레임으로 선형 보간한다."""
+def replace_spikes(seq, bad):
+    """튄 값을 같은 관절의 앞뒤 REPLACE_WIN 프레임 중앙값으로 바꾼다.
+    직선 보간은 긴 오류 구간의 꼭짓점(예: 차기 직전 백스윙)을 깎아 버리지만, 중앙값은 지그재그의 가운데를 따라가서 동작의 높이가 남는다."""
+    med = median_filter(seq, size=(REPLACE_WIN, 1, 1), mode="nearest")
     out = seq.copy()
-    t = np.arange(len(seq))
-    for j in range(seq.shape[1]):
-        b = bad[:, j]
-        if b.any() and not b.all():
-            for k in range(3):
-                out[b, j, k] = np.interp(t[b], t[~b], seq[~b, j, k])
+    out[bad] = med[bad]
     return out
 
 
@@ -100,7 +98,7 @@ def extra_post_process(raw):
     """반환: 최종 좌표, 튄 값으로 본 (T,33) bool, 좌우를 바꾼 (T,묶음 수) bool"""
     seq, swapped = fix_lr_swaps(raw)
     bad = find_spikes(seq)
-    seq = interpolate(seq, bad)
+    seq = replace_spikes(seq, bad)
     seq = savgol_filter(seq, SMOOTH_WIN, SMOOTH_ORDER, axis=0)
     seq = fix_bone_lengths(seq)
     # 자체 점검: 팔다리 뼈 길이가 모든 프레임에서 같음.

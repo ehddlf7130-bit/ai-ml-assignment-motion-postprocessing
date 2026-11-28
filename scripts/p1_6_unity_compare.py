@@ -125,7 +125,7 @@ PROBLEM = {18: "18프레임", 19: "19프레임", 20: "20프레임: 다리 좌우
 strip([(load(DIR_PROVIDED, f), cap, RED if "뒤바뀜" in cap else (40, 40, 40))
        for f, cap in PROBLEM.items()]).save(os.path.join(OUT, "unity_problem.png"))
 # 4쪽: 같은 프레임의 보정 전(제공된 보정)과 추가 보정 후
-PAIRS = [14, 20]
+PAIRS = [20, 21]
 rows = [strip([(load(DIR_PROVIDED, f), f"{f}프레임 · 보정 전", (40, 40, 40)),
                (load(DIR_EXTRA, f), f"{f}프레임 · 추가 보정 후", (30, 130, 30))]) for f in PAIRS]
 grid = Image.new("RGB", (max(r.width for r in rows), sum(r.height for r in rows) + 30 * (len(rows) - 1)), "white")

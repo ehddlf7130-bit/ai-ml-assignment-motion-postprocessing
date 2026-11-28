@@ -3,25 +3,25 @@ and treated 153 joint values in frames [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
 metric                                                               raw  provided    +extra
 frames with a jump > 100mm                                         49.00     47.00     34.00  frames
 jitter while holding pose (all joints, mean move/frame)            17.73     18.69     14.73  mm
-jitter while holding pose (feet 27-32)                             16.68     16.12     11.85  mm
+jitter while holding pose (feet 27-32)                             16.68     16.12     11.84  mm
 hip up/down bob while holding pose (mean |dy|/frame)                0.03      5.12      3.22  mm
 bone length std: L upper arm (11-13)                                2.52      2.52      0.00  cm
 bone length std: R upper arm (12-14)                                2.05      2.05      0.00  cm
 bone length std: L thigh (23-25)                                    4.08      4.08      0.00  cm
 bone length std: R thigh (24-26)                                    3.38      3.38      0.00  cm
-bone length std: L shin (25-27)                                     3.65      3.68      0.53  cm
+bone length std: L shin (25-27)                                     3.65      3.68      0.20  cm
 bone length std: R shin (26-28)                                     3.94      4.02      0.00  cm
-bone length std: L heel (27-29)                                     0.75      0.74      0.29  cm
-bone length std: R heel (28-30)                                     1.11      1.10      0.05  cm
-peak speed kept: arm swing down (L wrist 15) (29-45)              100.00    100.00     83.05  % of raw
-peak speed kept: follow-through (R foot 32) (29-46)               100.00    100.00     92.85  % of raw
-change from raw on frames NOT marked as error (hip-centered)        0.00      0.12     29.22  mm
+bone length std: L heel (27-29)                                     0.75      0.74      0.17  cm
+bone length std: R heel (28-30)                                     1.11      1.10      0.01  cm
+peak speed kept: arm swing down (L wrist 15) (29-45)              100.00    100.00     83.33  % of raw
+peak speed kept: follow-through (R foot 32) (29-46)               100.00    100.00     88.92  % of raw
+change from raw on frames NOT marked as error (hip-centered)        0.00      0.12     29.23  mm
 
 smoothing window sweep (provided + extra, only SMOOTH_WIN changed)
 window  jitter all (mm)  jitter feet (mm)    arm swing down speed kept %    follow-through speed kept %
-     5            16.17             13.01                             86                             99
-     7            14.73             11.85                             83                             93   <- used
-     9            13.67             11.15                             80                             80
-    11            13.14             10.85                             82                             74
-    15            11.87             10.50                             82                             65
-    21            11.08             10.78                             72                             55
+     5            16.16             12.99                             86                            102
+     7            14.73             11.84                             83                             89   <- used
+     9            13.66             11.12                             80                             74
+    11            13.14             10.84                             82                             61
+    15            11.88             10.48                             83                             47
+    21            11.09             10.77                             73                             50
