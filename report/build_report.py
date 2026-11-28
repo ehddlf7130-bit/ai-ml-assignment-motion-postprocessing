@@ -181,29 +181,54 @@ for i, (title, tag, col) in enumerate(steps):
         a = s3.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + bw + 0.06), Inches(y0 + 0.27), Inches(gap - 0.12), Inches(0.24))
         a.fill.solid(); a.fill.fore_color.rgb = GRAY; a.line.fill.background(); a.shadow.inherit = False
 
-heading(s3, 0.48, 2.65, 6.2, "추가 보정 (p1_4_extra_post_processing.py)")
-text(s3, 0.48, 3.0, 6.0, 2.6, [
-    [("⓪ 좌우 되돌리기  ", {"bold": True, "color": BLUE}),
-     ("팔·다리 묶음마다 좌우를 바꿨을 때 직전 프레임과의 거리가 0.6배 미만이면 좌우를 바꿔 놓는다 (팔 3, 다리 1프레임)", {})],
-    [("① 튄 값 제거·보간  ", {"bold": True, "color": BLUE}),
-     ("앞뒤 7프레임의 중앙값에서 150mm 넘게 벗어난 값을 지우고 앞뒤 정상 프레임으로 채운다. 계속 한 방향으로 움직이는 진짜 동작은 남는다. 처음 기준(100mm)은 달리는 발까지 지워서 높였다", {})],
-    [("② Savitzky-Golay 스무딩  ", {"bold": True, "color": BLUE}),
-     ("창 7프레임(0.23초), 2차 다항식으로 떨림을 줄인다", {})],
-    [("③ 뼈 길이 고정  ", {"bold": True, "color": BLUE}),
-     ("팔다리 뼈 18개를 전체 프레임의 중앙값 길이로 맞춘다. 뼈 방향은 그대로 둔다", {})],
-], size=11)
-heading(s3, 0.48, 5.2, 6.2, "제공된 보정 (p1_2_post_processing.py)")
-text(s3, 0.48, 5.55, 6.0, 0.9, [
-    [("④ 높이 보정  ", {"bold": True, "color": TEAL}),
-     ("매 프레임 두 발끝(31·32번) 중 낮은 쪽이 높이 0이 되도록 몸 전체를 위아래로 옮긴다. 그 뒤 0보다 낮은 값은 0으로 자른다", {})],
-], size=11)
-picture(s3, crop("cmp1_provided_ground.png", 20, 720, "s3_ground.png"), 6.85, 2.65, w=6.0)
-text(s3, 6.85, 5.72, 6.0, 1.4, [
-    [("제공된 보정이 하는 일  ", {"bold": True, "color": TEAL}),
-     ("위: 원본(회색)은 발 높이가 매 프레임 다르지만, 보정 후(주황)는 항상 0이다.", {})],
+def code(slide, x, y, w, lines):
+    """실제 코드를 줄인 핵심 줄을 회색 상자에 고정폭 글꼴로 넣는다. 상자 아래 y 를 돌려준다."""
+    h = 0.2 * len(lines) + 0.1
+    shp = box(slide, x, y, w, h, RGBColor(0xF2, 0xF4, 0xF7))
+    tf = shp.text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    tf.margin_left = tf.margin_right = Inches(0.1); tf.margin_top = tf.margin_bottom = Inches(0.03)
+    for i, s in enumerate(lines):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = PP_ALIGN.LEFT   # 도형 글상자는 기본이 가운데 정렬
+        r = p.add_run(); r.text = s
+        r.font.size = Pt(10); r.font.name = "Consolas"; r.font.color.rgb = DARK
+    return y + h
+
+
+def step(slide, x, y, w, name, color, principle, lines):
+    """단계 이름 + 동작 원리 한 줄 + 핵심 코드. 다음 단계가 시작할 y 를 돌려준다."""
+    text(slide, x, y, w, 0.45, [[(name + "  ", {"bold": True, "color": color}), (principle, {})]], size=11)
+    return code(slide, x, y + 0.47, w, lines) + 0.12
+
+
+heading(s3, 0.48, 2.6, 6.2, "추가 보정의 동작 원리 (p1_4_extra_post_processing.py)")
+y = 2.98
+y = step(s3, 0.48, y, 6.1, "⓪ 좌우 되돌리기", BLUE,
+         "좌우를 바꿨을 때 직전 프레임과 훨씬 가까우면 좌우가 뒤바뀐 것으로 보고 바꿔 놓는다 (팔·다리 따로)",
+         ["keep = |L - 직전L| + |R - 직전R|,  swap = |R - 직전L| + |L - 직전R|",
+          "if swap < 0.6 * keep:  L, R = R, L        # 팔 3, 다리 1프레임"])
+y = step(s3, 0.48, y, 6.1, "① 튄 값 제거·보간", BLUE,
+         "앞뒤 7프레임의 중앙값에서 크게 벗어난 값만 지운다. 한 방향으로 계속 움직이는 진짜 동작은 남는다",
+         ["med = median_filter(seq, 7프레임);  bad = |seq - med| > 150mm",
+          "seq[bad] = np.interp(앞뒤 정상 프레임)    # 선형 보간"])
+y = step(s3, 0.48, y, 6.1, "② 스무딩", BLUE,
+         "7프레임(0.23초) 창마다 2차 곡선을 맞춰 떨림만 줄인다. 이동평균보다 동작의 꼭짓점이 덜 깎인다",
+         ["seq = savgol_filter(seq, window=7, order=2, axis=0)"])
+y = step(s3, 0.48, y, 6.1, "③ 뼈 길이 고정", BLUE,
+         "팔다리 뼈 18개를 부모 관절부터 차례로, 방향은 두고 길이만 전체 프레임의 중앙값으로 맞춘다",
+         ["L = median(|자식 - 부모|)          # 뼈마다 한 번",
+          "자식 = 부모 + (자식 - 부모) / |자식 - 부모| × L"])
+
+heading(s3, 6.85, 2.6, 6.0, "제공된 보정의 동작 원리 (p1_2_post_processing.py)")
+y = step(s3, 6.85, 2.98, 6.0, "④ 높이 보정", TEAL,
+         "매 프레임 낮은 쪽 발끝이 높이 0(바닥)이 되도록 몸 전체를 위아래로 옮기고, 0 아래는 0으로 자른다",
+         ["ground = min(y[왼발끝 31], y[오른발끝 32])   # 프레임마다",
+          "y = y - ground;   y = max(y, 0)"])
+picture(s3, crop("cmp1_provided_ground.png", 20, 720, "s3_ground.png"), 6.85, y, w=5.6)
+text(s3, 6.85, y + 2.8, 6.0, 0.7, [
     [("부작용  ", {"bold": True, "color": TEAL}),
-     ("아래: 공을 차기 직전 0.2초 동안 엉덩이가 38cm 내려간다 (20프레임 한 번에 23cm). 원본이 디딤발을 높게 잡았는데 그 발을 바닥에 붙이며 몸 전체를 끌어내렸다", {})],
-], size=11)
+     ("공을 차기 직전 0.2초 동안 엉덩이가 38cm 내려간다 (20프레임 한 번에 23cm). 원본이 디딤발을 높게 잡았는데 그 발을 바닥에 붙이며 몸 전체를 끌어내렸다", {})],
+], size=10.5)
 
 # ---------- 4. Results & Evaluation: 그래프 ----------
 text(s4, 0.48, 1.55, 12.4, 0.3, [[
