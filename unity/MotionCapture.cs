@@ -76,6 +76,12 @@ public static class MotionCapture
             cam.transform.position = Vec(Arg("-captureCamPos"));
             cam.transform.LookAt(Vec(Arg("-captureCamLook", "0,4,0")));
         }
+        // 배치 모드에서 cam.Render()만 부르면 메시 스키닝이 다시 계산되지 않아 몸이 뼈를 따라오지 않는다
+        foreach (var smr in ext.Character.GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            smr.forceMatrixRecalculationPerRender = true;
+            smr.updateWhenOffscreen = true;
+        }
         var rt = new RenderTexture(w, h, 24);
         var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
         cam.targetTexture = rt;
