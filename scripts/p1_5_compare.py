@@ -134,14 +134,15 @@ foot_raw = np.minimum(raw[:, 31, 1], raw[:, 32, 1])
 lift = -np.median(foot_raw)
 raw_label = "원본 (몸 전체를 한 번만 올려 바닥에 맞춤)"
 axes[0].plot(t, foot_raw + lift, color="dimgray", lw=2, ls="--", label=raw_label)
-axes[1].plot(t, raw[:, 23:25, 1].mean(1) + lift, color="dimgray", lw=2, ls="--", label=raw_label)
+axes[1].plot(t, raw[:, 23:25, 1].mean(1) + lift, color="dimgray", lw=2, ls="--",
+             label="원본 (엉덩이가 항상 원점이라 높이 변화 없음)")
 s = V["provided"]
 axes[0].plot(t, np.minimum(s[:, 31, 1], s[:, 32, 1]), color=COLORS["provided"], lw=2.5, label="제공된 보정 (매 프레임 따로 맞춤)")
 axes[1].plot(t, s[:, 23:25, 1].mean(1), color=COLORS["provided"], lw=2.5, label="제공된 보정 (매 프레임 따로 맞춤)")
 axes[0].set_ylabel("가장 낮은 발의\n높이 (m)"); axes[0].set_title(
     "제공된 보정이 하는 일: 매 프레임 가장 낮은 발이 높이 0(바닥)에 오도록 몸 전체를 옮긴다")
 axes[1].set_ylabel("엉덩이 높이 (m)"); axes[1].set_title(
-    "부작용: 발 높이가 흔들린 만큼 몸 전체(엉덩이)가 위아래로 흔들린다")
+    "부작용: 원본에는 없던 엉덩이 위아래 움직임이 생긴다 (발 높이가 흔들린 만큼 몸 전체를 옮기기 때문)")
 hip = V["provided"][:, 23:25, 1].mean(1)
 i = int(np.diff(hip).argmin()) + 1   # 한 프레임에 가장 크게 내려간 곳
 axes[1].annotate(f"{t[i]:.2f}초: 한 프레임 만에 엉덩이가 {(hip[i - 1] - hip[i]) * 100:.0f}cm 내려감",
