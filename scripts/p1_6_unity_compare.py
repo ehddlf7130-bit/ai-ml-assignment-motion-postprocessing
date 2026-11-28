@@ -99,14 +99,31 @@ def captioned(img, caption, color=(40, 40, 40)):
     return out
 
 
-def strip(cells):
-    """[(BGR 이미지, 제목, 색)] 을 같은 상자로 잘라 가로로 붙인다"""
+def video_frame(f):
+    """실제 영상 f 프레임에서 사람 주변(VIDEO_CROP)만 잘라 BGR 로 돌려준다"""
+    cap.open(VIDEO); cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+    ok, im = cap.read()
+    assert ok, f"영상 {f}프레임을 읽지 못했습니다"
+    x0, y0, x1, y1 = VIDEO_CROP
+    return im[y0:y1, x0:x1]
+
+
+def fit_height(im, h):
+    return cv2.resize(im, (int(round(im.shape[1] * h / im.shape[0])), h))
+
+
+def strip(cells, video=None):
+    """[(BGR 이미지, 제목, 색)] 을 같은 상자로 잘라 가로로 붙인다.
+    video 가 (BGR 이미지, 제목, 색) 이면 같은 높이로 맞춰 맨 앞에 붙인다 (Unity 와 대조용)"""
     x0, y0, x1, y1 = character_box([c[0] for c in cells])
     need = int(max(BIG.getlength(c[1]) for c in cells)) + 40   # 제목이 잘리지 않을 폭
     if x1 - x0 < need:
         cx, W_img = (x0 + x1) // 2, cells[0][0].shape[1]
         x0 = max(0, min(cx - need // 2, W_img - need)); x1 = x0 + need
     parts = [captioned(im[y0:y1, x0:x1], cap, col) for im, cap, col in cells]
+    if video is not None:
+        im, cap_, col = video
+        parts.insert(0, captioned(fit_height(im, y1 - y0), cap_, col))
     out = Image.new("RGB", (sum(p.width for p in parts) + 20 * (len(parts) - 1), parts[0].height), "white")
     x = 0
     for p in parts:
@@ -120,14 +137,20 @@ def load(d, f):
 
 BIG = ImageFont.truetype(os.path.join(FONTS, "malgunbd.ttf"), 34)
 RED = (200, 40, 40)
-# 2쪽: 보정 전 데이터의 문제 장면 (프레임: (제목, 강조 여부))
-PROBLEM = {18: "18프레임", 19: "19프레임", 20: "20프레임: 다리 좌우가 뒤바뀜"}
-strip([(load(DIR_PROVIDED, f), cap, RED if "뒤바뀜" in cap else (40, 40, 40))
-       for f, cap in PROBLEM.items()]).save(os.path.join(OUT, "unity_problem.png"))
-# 4쪽: 같은 프레임의 보정 전(제공된 보정)과 추가 보정 후
+VIDEO_CROP = (1100, 250, 1850, 1000)   # 이 클립에서 차는 사람 주변 (x0, y0, x1, y1). 다른 영상이면 바꿀 것
+GRAY_T = (40, 40, 40)
+# 2쪽: 보정 전 데이터의 문제 장면. 위 = 실제 영상, 아래 = Unity (프레임: 제목)
+PROBLEM = {18: "18프레임", 19: "19프레임", 20: "20프레임: 다리 뒤바뀜"}
+top = strip([(video_frame(f), cap, RED if "뒤바뀜" in cap else GRAY_T) for f, cap in PROBLEM.items()])
+bottom = strip([(load(DIR_PROVIDED, f), "", GRAY_T) for f in PROBLEM])
+top = top.resize((bottom.width, int(top.height * bottom.width / top.width)))
+both = Image.new("RGB", (bottom.width, top.height + bottom.height - 40), "white")
+both.paste(top, (0, 0)); both.paste(bottom.crop((0, 60, bottom.width, bottom.height)), (0, top.height + 20))
+both.save(os.path.join(OUT, "unity_problem.png"))
+# 4쪽: 같은 프레임의 실제 영상 / 보정 전(제공된 보정) / 추가 보정 후
 PAIRS = [20, 21]
-rows = [strip([(load(DIR_PROVIDED, f), f"{f}프레임 · 보정 전", (40, 40, 40)),
-               (load(DIR_EXTRA, f), f"{f}프레임 · 추가 보정 후", (30, 130, 30))]) for f in PAIRS]
+rows = [strip([(load(DIR_PROVIDED, f), "보정 전", GRAY_T), (load(DIR_EXTRA, f), "추가 보정 후", (30, 130, 30))],
+              video=(video_frame(f), "실제 영상", GRAY_T)) for f in PAIRS]
 grid = Image.new("RGB", (max(r.width for r in rows), sum(r.height for r in rows) + 30 * (len(rows) - 1)), "white")
 y = 0
 for r in rows:

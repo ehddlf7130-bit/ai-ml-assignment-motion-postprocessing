@@ -216,6 +216,7 @@ python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_01
 
 - **결과 영상**: [`unity_compare.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare.mp4) (왼쪽부터 원본 영상, 제공된 보정, 제공 + 추가 보정)
 - **세 가지 비교 영상**: [`unity_compare3.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare3.mp4) (실제 속도), [`unity_compare3_slow.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare3_slow.mp4) (1/3 속도). 왼쪽부터 보정 전(원본), 기존 코드로 보정 후, 추가 코드로 보정 후입니다. 보정 전 캐릭터는 엉덩이가 원점(높이 0)이라 몸 아래쪽이 바닥 밑에 묻혀 있습니다. `scripts/p1_7_unity_compare3.py`로 만듭니다.
+- **실제 영상과 대조**: 아래 두 그림은 같은 프레임의 실제 영상(사람 주변만 잘라 냄)을 Unity 화면과 함께 보여 줍니다.
 - **문제 장면**: 보정 전 데이터를 입힌 캐릭터는 18·19프레임까지 정상이다가, 다리 좌우가 뒤바뀐 20프레임에서 갑자기 무릎을 꿇은 듯 무너집니다.
 
 ![Unity 문제 장면](data/figures/7mlc_shoot_0151_0155/unity_problem.png)
