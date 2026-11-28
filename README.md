@@ -36,6 +36,7 @@ scripts/
   p1_5_compare.py               보정 전후 비교: 그래프, 뼈대 캡처, 수치 표
   p1_6_unity_compare.py         보너스 시각화: 영상과 Unity 캐릭터 2개를 나란히 붙인 영상
   p1_7_unity_compare3.py        보너스 시각화: Unity 캐릭터 3개(보정 전/기존 보정/추가 보정)를 나란히 붙인 영상
+  p1_8_viser_record.py          보너스 시각화: Viser 뼈대 3개를 나란히 띄워 녹화한 영상
 report/build_report.py          보고서 PPT 만들기 (수업 템플릿에 내용, 그림, 표를 채움)
 unity/MotionCapture.cs          보너스 시각화: Unity 배치 모드에서 캐릭터 동작을 프레임마다 캡처
 utils/viser_test.py             수업 코드: Viser 3D 뷰어, 뼈 연결 정보
@@ -209,6 +210,18 @@ python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_01
 | **7 (사용)** | 14.73 | 11.84 | 83% | 89% |
 | 11 | 13.14 | 10.84 | 82% | 61% |
 | 21 | 11.09 | 10.77 | 73% | 50% |
+
+## 비교 영상
+
+보정 전(원본) / 기존 코드로 보정 후 / 추가 코드로 보정 후를 나란히 재생하는 영상입니다. 파일을 누르면 GitHub에서 바로 재생됩니다.
+
+| 도구 | 실제 속도 | 1/3 속도 |
+|---|---|---|
+| Unity 캐릭터 | [unity_compare3.mp4](data/figures/7mlc_shoot_0151_0155/unity_compare3.mp4) | [unity_compare3_slow.mp4](data/figures/7mlc_shoot_0151_0155/unity_compare3_slow.mp4) |
+| Viser 뼈대 | [viser_compare3.mp4](data/figures/7mlc_shoot_0151_0155/viser_compare3.mp4) | [viser_compare3_slow.mp4](data/figures/7mlc_shoot_0151_0155/viser_compare3_slow.mp4) |
+
+- Viser 영상은 `scripts/p1_8_viser_record.py`로 만듭니다. 수업 뷰어(`PoseViser`)에 세 뼈대를 띄우고, 브라우저 화면을 프레임마다 받아 저장합니다. 빨강이 왼쪽, 파랑이 오른쪽 팔다리입니다.
+- Viser 영상의 원본 뼈대는 엉덩이가 높이 0이라 바닥 밑에 묻힙니다. 그래서 나란히 보기 쉽게 첫 프레임의 발 높이만큼만 올렸습니다(움직임은 그대로).
 
 ## Unity 시각화 (보너스)
 

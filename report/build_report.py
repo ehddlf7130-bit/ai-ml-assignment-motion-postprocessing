@@ -18,7 +18,8 @@ TEMPLATE, FIG, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 COVER = sys.argv[4] if len(sys.argv) > 4 else "이름 / 학번 :"
 IMG = tempfile.mkdtemp(prefix="report_img_")   # 잘라 낸 그림은 임시 폴더에 둔다
 REPO = "https://github.com/ehddlf7130-bit/ai-ml-assignment02-motion-postprocessing"
-VIDEO_URL = "https://youtu.be/KMr2jpxmH2s?t=111"   # 사용한 구간(1:51)부터 재생
+VIDEO_URL = "https://youtu.be/KMr2jpxmH2s?t=111"
+VIDEOS = REPO + "#비교-영상"   # README의 "비교 영상" 표 (영상 4개 링크)   # 사용한 구간(1:51)부터 재생
 
 BLUE = RGBColor(0x00, 0x6C, 0xB8)
 DARK = RGBColor(0x26, 0x32, 0x3F)
@@ -258,6 +259,13 @@ text(s4, 11.3, 3.95, 1.6, 1.9, [
     [("보정 전은 몸이 낮게 주저앉고, 추가 보정 후는 디딤발로 서서 백스윙을 이어 간다", {})],
 ], size=10.5)
 text(s4, 6.75, 5.6, 6.1, 0.4, [[("Unity 코드의 이동평균은 끄고 캡처 (한 프레임 오류가 흐려지지 않게)", {"color": GRAY})]], size=9.5)
+box(s4, 6.75, 6.05, 6.1, 0.95, LIGHT)
+text(s4, 6.95, 6.12, 5.8, 0.85, [
+    [("▶ 전체 동작 영상은 GitHub에 올려 두었습니다", {"bold": True, "color": BLUE})],
+    [("Unity·Viser로 보정 전 / 기존 보정 후 / 추가 보정 후를 나란히 재생 (실제 속도, 1/3 속도)", {})],
+    [("GitHub 저장소 README의 '비교 영상' 표에서 바로 재생 (클릭)", {"color": BLUE})],
+], size=10.5)
+s4.shapes[-1].text_frame.paragraphs[2].runs[0].hyperlink.address = VIDEOS
 
 # ---------- 5. Results & Evaluation: 수치, 분석, 한계 ----------
 stats = [("4 프레임", "좌우 뒤바뀜을 되돌림", "팔 12·14·17, 다리 20"),
@@ -300,7 +308,8 @@ bullets(s5, 7.75, 5.2, 5.1, 1.6, [
     "뼈 길이를 맞추면서 관절 위치가 평균 29mm 바뀌었다. 좌우 위팔 길이 차이(22cm, 31cm)는 남아 있다",
     "제공된 보정의 몸 흔들림(차기 직전 엉덩이 38cm 하강)은 그대로 남는다",
 ], size=10.5)
-text(s5, 0.48, 6.9, 12.4, 0.3, [[("GitHub  ", {"bold": True, "color": BLUE}), (REPO, {"color": BLUE})]], size=11)
+text(s5, 0.48, 6.9, 12.4, 0.3, [[("GitHub  ", {"bold": True, "color": BLUE}), (REPO, {"color": BLUE}),
+                                  ("   (코드, 그래프, Unity·Viser 비교 영상)", {"color": GRAY})]], size=11)
 s5.shapes[-1].text_frame.paragraphs[0].runs[1].hyperlink.address = REPO
 
 prs.save(OUT)
