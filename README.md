@@ -35,6 +35,7 @@ scripts/
   p1_4_extra_post_processing.py 추가 보정 (보너스)
   p1_5_compare.py               보정 전후 비교: 그래프, 뼈대 캡처, 수치 표
   p1_6_unity_compare.py         보너스 시각화: 영상과 Unity 캐릭터 2개를 나란히 붙인 영상
+  p1_7_unity_compare3.py        보너스 시각화: Unity 캐릭터 3개(보정 전/기존 보정/추가 보정)를 나란히 붙인 영상
 report/build_report.py          보고서 PPT 만들기 (수업 템플릿에 내용, 그림, 표를 채움)
 unity/MotionCapture.cs          보너스 시각화: Unity 배치 모드에서 캐릭터 동작을 프레임마다 캡처
 utils/viser_test.py             수업 코드: Viser 3D 뷰어, 뼈 연결 정보
@@ -213,6 +214,7 @@ python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_01
 수업 Unity 프로젝트의 BlazePose 장면에서, 두 CSV의 동작을 캐릭터에 입혀 나란히 비교했습니다. 비교한 CSV는 `_target.csv`(제공된 보정)와 `_extra.csv`(제공 + 추가 보정)입니다.
 
 - **결과 영상**: [`unity_compare.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare.mp4) (왼쪽부터 원본 영상, 제공된 보정, 제공 + 추가 보정)
+- **세 가지 비교 영상**: [`unity_compare3.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare3.mp4) (실제 속도), [`unity_compare3_slow.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare3_slow.mp4) (1/3 속도). 왼쪽부터 보정 전(원본), 기존 코드로 보정 후, 추가 코드로 보정 후입니다. 보정 전 캐릭터는 엉덩이가 원점(높이 0)이라 몸 아래쪽이 바닥 밑에 묻혀 있습니다. `scripts/p1_7_unity_compare3.py`로 만듭니다.
 - **문제 장면**: 보정 전 데이터를 입힌 캐릭터는 18·19프레임까지 정상이다가, 다리 좌우가 뒤바뀐 20프레임에서 갑자기 무릎을 꿇은 듯 무너집니다.
 
 ![Unity 문제 장면](data/figures/7mlc_shoot_0151_0155/unity_problem.png)
@@ -246,6 +248,10 @@ Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod 
   -captureCsv data/processed/7mlc_shoot_0151_0155_extra.csv -captureOut <PNG 폴더 2>
 
 python scripts/p1_6_unity_compare.py <PNG 폴더 1> <PNG 폴더 2>
+
+# 보정 전 데이터까지 세 가지를 비교하려면 원본 CSV를 만들어 같은 방법으로 캡처한다
+python -c "import sys, numpy as np; sys.path.insert(0, '.'); from scripts.p1_2_post_processing import export_unity_csv; export_unity_csv(np.load('data/processed/7mlc_shoot_0151_0155_raw.npy'), 'data/processed/7mlc_shoot_0151_0155_raw.csv')"
+python scripts/p1_7_unity_compare3.py <원본 PNG 폴더> <PNG 폴더 1> <PNG 폴더 2>
 ```
 
 `MotionCapture.Run`이 하는 일은 다음과 같습니다.
