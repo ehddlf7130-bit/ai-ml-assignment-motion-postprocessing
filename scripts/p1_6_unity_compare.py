@@ -9,6 +9,7 @@ import sys
 import cv2
 import imageio_ffmpeg
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR_PROVIDED, DIR_EXTRA = sys.argv[1], sys.argv[2]
@@ -18,7 +19,11 @@ OUT = os.path.join(ROOT, "data", "figures", NAME)
 STILLS = [14, 20, 24]  # 팔 좌우 뒤바뀜, 다리 좌우 뒤바뀜, 차기 직전
 UNITY_CROP = (0, 0, 1280, 720)  # 캐릭터가 위아래, 좌우로 많이 움직여서 1280x720 캡처 전체를 쓴다
 W, H, BAR = 640, 360, 56  # 높이 416: 동영상 코덱이 요구하는 16의 배수
-LABELS = ["Video", "Unity: provided method", "Unity: provided + extra"]
+LABELS = ["실제 영상", "Unity: 제공된 보정", "Unity: 제공 + 추가 보정"]
+# shortcut: 윈도우 한글 글꼴(맑은 고딕). 다른 OS면 설치된 한글 글꼴 경로로 바꿀 것
+FONTS = os.path.join(os.environ.get("WINDIR", "C:/Windows"), "Fonts")
+FONT = ImageFont.truetype(os.path.join(FONTS, "malgunbd.ttf"), 24)
+SMALL = ImageFont.truetype(os.path.join(FONTS, "malgun.ttf"), 18)
 
 cap = cv2.VideoCapture(VIDEO)
 fps = cap.get(cv2.CAP_PROP_FPS)
@@ -28,12 +33,17 @@ for d in (DIR_PROVIDED, DIR_EXTRA):
     assert n == T, f"{d}: PNG {n}장 != 영상 {T}프레임"
 
 
+def title_bar(label, f):
+    """패널 위 흰 띠에 한글 제목과 프레임 번호를 쓴다 (OpenCV는 한글을 못 써서 PIL 사용). BGR 배열 반환"""
+    bar = Image.new("RGB", (W, BAR), "white")
+    d = ImageDraw.Draw(bar)
+    d.text((10, 13), label, font=FONT, fill=(40, 40, 40))
+    d.text((W - 10, 18), f"{f}프레임 · {f / fps:.2f}초", font=SMALL, fill=(90, 90, 90), anchor="ra")
+    return cv2.cvtColor(np.array(bar), cv2.COLOR_RGB2BGR)
+
+
 def panel(img, label, f):
-    img = cv2.resize(img, (W, H))
-    bar = np.full((BAR, W, 3), 255, np.uint8)
-    cv2.putText(bar, label, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (40, 40, 40), 2, cv2.LINE_AA)
-    cv2.putText(bar, f"frame {f}  {f / fps:.2f}s", (W - 215, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (90, 90, 90), 1, cv2.LINE_AA)
-    return np.vstack([bar, img])
+    return np.vstack([title_bar(label, f), cv2.resize(img, (W, H))])
 
 
 def unity(d, f):

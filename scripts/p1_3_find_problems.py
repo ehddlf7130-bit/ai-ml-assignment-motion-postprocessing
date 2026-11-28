@@ -9,6 +9,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+plt.rcParams["font.family"] = "Malgun Gothic"   # shortcut: 윈도우 한글 글꼴. 다른 OS면 설치된 한글 글꼴로 바꿀 것
+plt.rcParams["axes.unicode_minus"] = False
+plt.rcParams["font.size"] = 13   # PPT에 줄여 넣어도 읽히도록 크게
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from utils.viser_test import POSE_CONNECTIONS
@@ -19,12 +23,19 @@ RAW = os.path.join(ROOT, "data", "processed", f"{NAME}_raw.npy")
 OUT = os.path.join(ROOT, "data", "figures", NAME)
 SPIKE_MM = 100  # shortcut: 고정 임계값(3m/s). 빠른 실제 슈팅 영상이면 관절별 통계 기반 임계값으로 바꿀 것
 
-JOINTS = {15: "L wrist", 16: "R wrist", 27: "L ankle", 28: "R ankle"}
+JOINTS = {15: "왼손목", 16: "오른손목", 27: "왼발목", 28: "오른발목"}
 BONES = {
-    "L upper arm (11-13)": (11, 13), "R upper arm (12-14)": (12, 14),
-    "L thigh (23-25)": (23, 25), "R thigh (24-26)": (24, 26),
-    "L shin (25-27)": (25, 27), "R shin (26-28)": (26, 28),
+    "왼쪽 위팔 (11-13)": (11, 13), "오른쪽 위팔 (12-14)": (12, 14),
+    "왼쪽 허벅지 (23-25)": (23, 25), "오른쪽 허벅지 (24-26)": (24, 26),
+    "왼쪽 정강이 (25-27)": (25, 27), "오른쪽 정강이 (26-28)": (26, 28),
 }
+AXES = ["x (화면 가로)", "y (높이)", "z (깊이)"]
+# 이 클립에서 영상을 보고 확인한 장면 설명 (가장 크게 튄 프레임: 설명). 다른 영상이면 바꿀 것
+PHASE_NOTES = [  # (설명, x 초, y mm, 정렬): 그림 2에 적을 구간 설명
+    ("← 0–1초: 달려와서 공을 차는 구간\n    (오류와 진짜 빠른 동작이 섞임)", 1.05, 650, "left"),
+    ("1.9–3.3초: 차고 난 뒤 자세를 유지하는 구간 (비교적 안정)", 2.6, 250, "center"),
+]
+SCENE_NOTES = {20:"가운데 20프레임에서만 왼다리(빨강)와 오른다리(파랑)가 뒤바뀐다. 영상에서는 차는 오른다리가 계속 뒤에 있다"}
 
 os.makedirs(OUT, exist_ok=True)
 seq = np.load(RAW).astype(float)  # (T,33,3), 단위 m
@@ -56,23 +67,25 @@ def shade(ax):
 # 그림 1: 손목, 발목 좌표
 fig, axes = plt.subplots(len(JOINTS), 1, figsize=(12, 10), sharex=True)
 for ax, (j, name) in zip(axes, JOINTS.items()):
-    for k, axis in enumerate("xyz"):
+    for k, axis in enumerate(AXES):
         ax.plot(t, seq[:, j, k], lw=1, label=axis)
     shade(ax)
     ax.set_ylabel(f"{name}\n(m)")
     ax.grid(alpha=0.3)
 axes[0].legend(loc="upper right", ncol=3)
-axes[0].set_title(f"Wrist / ankle coordinates (raw). Red = frames with a jump > {SPIKE_MM}mm")
-axes[-1].set_xlabel("time (s)")
+axes[0].set_title(f"손목·발목 좌표 (원본). 빨간 띠 = 한 프레임에 {SPIKE_MM}mm 넘게 움직인 프레임")
+axes[-1].set_xlabel("시간 (초)")
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "fig1_joint_coords.png"), dpi=120); plt.close(fig)
 
 # 그림 2: 프레임마다 움직인 거리
 fig, ax = plt.subplots(figsize=(12, 4))
 for j, name in JOINTS.items():
     ax.plot(t[1:], step[:, j], lw=1, label=name)
-ax.axhline(SPIKE_MM, color="red", ls="--", lw=1, label=f"{SPIKE_MM}mm")
-ax.set_xlabel("time (s)"); ax.set_ylabel("move per frame (mm)")
-ax.set_title("Distance moved between consecutive frames (raw)")
+ax.axhline(SPIKE_MM, color="red", ls="--", lw=1, label=f"{SPIKE_MM}mm 기준")
+ax.set_xlabel("시간 (초)"); ax.set_ylabel("한 프레임 동안\n움직인 거리 (mm)")
+ax.set_title(f"프레임마다 관절이 움직인 거리 (원본). 빨간 점선({SPIKE_MM}mm)을 넘으면 튄 값으로 의심한다")
+for note, x, y, ha in PHASE_NOTES:
+    ax.text(x, y, note, ha=ha, fontsize=14, bbox=dict(facecolor="white", edgecolor="gray", alpha=0.9))
 ax.legend(ncol=5); ax.grid(alpha=0.3)
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "fig2_step_distance.png"), dpi=120); plt.close(fig)
 
@@ -83,10 +96,10 @@ for i, (name, (a, b)) in enumerate(BONES.items()):
     L = np.linalg.norm(seq[:, a] - seq[:, b], axis=1) * 100
     axes[i // 2].plot(t, L, lw=1, label=name)
     report.append(f"  {name:20s} {L.mean():5.1f} / {L.std():4.2f} / {L.min():5.1f} / {L.max():5.1f} / {(L.max() - L.min()) / L.mean() * 100:4.1f}%")
-for ax, part in zip(axes, ["upper arm", "thigh", "shin"]):
-    shade(ax); ax.set_ylabel(f"{part}\nlength (cm)"); ax.legend(loc="upper right"); ax.grid(alpha=0.3)
-axes[0].set_title("Bone length per frame (raw). A real bone keeps one length")
-axes[-1].set_xlabel("time (s)")
+for ax, part in zip(axes, ["위팔", "허벅지", "정강이"]):
+    shade(ax); ax.set_ylabel(f"{part}\n길이 (cm)"); ax.legend(loc="upper right"); ax.grid(alpha=0.3)
+axes[0].set_title("프레임마다 잰 뼈 길이 (원본). 실제 뼈는 길이가 변하지 않아야 한다")
+axes[-1].set_xlabel("시간 (초)")
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "fig3_bone_length.png"), dpi=120); plt.close(fig)
 
 
@@ -107,7 +120,7 @@ def draw_skeleton(ax, pts, title):
         leg = a in (23, 24, 25, 26, 27, 28, 29, 30) and b >= 25
         ax.plot(*p[[a, b]].T, color=("tab:red" if a % 2 else "tab:blue") if leg else "gray", lw=2)
     ax.set_xlim(-0.6, 0.6); ax.set_ylim(-0.6, 0.6); ax.set_zlim(-1.0, 0.8)
-    ax.view_init(elev=5, azim=-90); ax.set_title(title, fontsize=9)
+    ax.view_init(elev=5, azim=-90); ax.set_title(title, fontsize=14)
     ax.set_xticks([]); ax.set_yticks([]); ax.set_zticks([])
 
 
@@ -120,11 +133,14 @@ for k, g in enumerate(events(spike_frames)):
         ok, img = cap.read()
         ax = fig.add_subplot(2, 3, c + 1)
         ax.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)); ax.axis("off")
-        ax.set_title(f"video frame {f} ({f / fps:.2f}s)", fontsize=9)
+        ax.set_title(f"실제 영상 {f}프레임 ({f / fps:.2f}초)", fontsize=14)
         draw_skeleton(fig.add_subplot(2, 3, c + 4, projection="3d"), seq[f],
-                      f"keypoints frame {f}" + (f"  max jump {step[f - 1].max():.0f}mm" if f > 0 else ""))
-    fig.suptitle("Problem scene: video (top) vs estimated skeleton (bottom). Left leg = red, right leg = blue")
-    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"fig4_problem_scene_{k + 1}_frame{peak}.png"), dpi=110); plt.close(fig)
+                      f"추정한 뼈대 {f}프레임" + (f"\n직전 프레임보다 최대 {step[f - 1].max():.0f}mm 이동" if f > 0 else ""))
+    fig.suptitle("문제 장면: 위 = 실제 영상, 아래 = MediaPipe가 추정한 뼈대 (빨강 = 왼다리, 파랑 = 오른다리)", fontsize=16)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    if peak in SCENE_NOTES:
+        fig.text(0.5, 0.03, SCENE_NOTES[peak], ha="center", fontsize=15, color="tab:red")
+    fig.savefig(os.path.join(OUT, f"fig4_problem_scene_{k + 1}_frame{peak}.png"), dpi=110); plt.close(fig)
     report.append(f"problem scene {k + 1}: frames {g[0]}-{g[-1]}, peak at frame {peak}")
 
 cap.release()
