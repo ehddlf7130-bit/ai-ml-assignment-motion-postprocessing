@@ -18,6 +18,7 @@ TEMPLATE, FIG, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 COVER = sys.argv[4] if len(sys.argv) > 4 else "이름 / 학번 :"
 IMG = tempfile.mkdtemp(prefix="report_img_")   # 잘라 낸 그림은 임시 폴더에 둔다
 REPO = "https://github.com/ehddlf7130-bit/ai-ml-assignment02-motion-postprocessing"
+VIDEO_URL = "https://youtu.be/KMr2jpxmH2s?t=111"   # 사용한 구간(1:51)부터 재생
 
 BLUE = RGBColor(0x00, 0x6C, 0xB8)
 DARK = RGBColor(0x26, 0x32, 0x3F)
@@ -145,7 +146,9 @@ text(s2, L, 1.92, LW, 1.5, [
     [("영상  ", {"bold": True}), ("YouTube 축구 슈팅 강좌의 1:51.0–1:55.1 (4.1초, 123프레임, 30fps). 옆에서 고정 카메라로 찍은 강한 슛 한 번: 도움닫기 → 차기 → 팔로스루 → 착지", {})],
     [("추출  ", {"bold": True}), ("p1_create_raw_keypoints.py (MediaPipe BlazePose). 관절 33개의 3D 좌표(m), 엉덩이가 원점", {})],
     [("구간 선택  ", {"bold": True}), ("1:51.0 전에는 몸이 화면 밖에 걸쳐 있고 1:55.2에서 장면이 바뀌어, 그 사이만 잘랐다", {})],
+    [("영상 링크  ", {"bold": True}), (VIDEO_URL, {"color": BLUE})],
 ], size=11.5)
+s2.shapes[-1].text_frame.paragraphs[-1].runs[1].hyperlink.address = VIDEO_URL
 heading(s2, L, 3.6, LW, "찾은 문제")
 text(s2, L, 3.97, LW, 3.2, [
     [("① 좌우 뒤바뀜  ", {"bold": True, "color": BLUE}),
@@ -155,7 +158,9 @@ text(s2, L, 3.97, LW, 3.2, [
     [("③ 뼈 길이 변화  ", {"bold": True, "color": BLUE}), ("오른쪽 정강이가 17.6–51.7cm 사이를 오간다", {})],
     [("④ 떨림  ", {"bold": True, "color": BLUE}), ("차고 난 뒤 자세를 유지하는 동안에도 관절이 프레임마다 평균 17.7mm 움직인다", {})],
 ], size=11.5)
-picture(s2, fig("fig4_problem_scene_1_frame20.png"), 6.55, 1.5, w=6.3)
+text(s2, 6.55, 1.5, 6.3, 0.3, [[("Unity 화면 (보정 전 데이터)  ", {"bold": True, "color": BLUE}),
+                                ("20프레임에서 자세가 갑자기 무너진다", {})]], size=11.5)
+picture(s2, fig("unity_problem.png"), 6.55, 1.85, w=6.3)
 picture(s2, fig("fig2_step_distance.png"), 6.55, 5.3, w=6.3)
 
 # ---------- 3. Post-Processing ----------
@@ -231,27 +236,24 @@ text(s3, 6.85, y + 2.8, 6.0, 0.7, [
 ], size=10.5)
 
 # ---------- 4. Results & Evaluation: 그래프 ----------
-text(s4, 0.48, 1.55, 12.4, 0.3, [[
-    ("선 색  ", {"bold": True}), ("회색 = 원본 (주황 점선과 같아서 가려짐)   ", {}),
-    ("주황 = 제공된 보정   ", {"color": RGBColor(0xE0, 0x7B, 0x00), "bold": True}),
-    ("초록 = 제공 + 추가 보정   ", {"color": RGBColor(0x2C, 0xA0, 0x2C), "bold": True}),
-    ("빨간 띠 = 추가 보정이 오류로 처리한 프레임", {"color": RGBColor(0xD0, 0x40, 0x40)})]], size=11)
-cells = [
-    (0.48, 2.05, "오류 제거: 가려진 왼팔의 지그재그가 사라졌다 (6–17프레임)",
-     crop("cmp2_joint_zoom.png", 355, 702, "s4_arm.png")),
-    (0.48, 4.6, "진짜 동작 보존: 팔로스루 때 차는 발의 움직임은 거의 그대로 남았다",
-     crop("cmp2_joint_zoom.png", 702, 1049, "s4_follow.png")),
-    (6.75, 2.05, "좌우 뒤바뀜 해결: 20프레임에서 오른다리(파랑)가 영상처럼 뒤로 갔다",
-     crop("cmp4_skeleton.png", 405, 784, "s4_swap.png")),
-    (6.75, 4.6, "Unity (보너스): 추가 보정 쪽이 다리를 앞뒤로 벌려 영상에 조금 더 가깝다",
-     unity_rows([0, 1], "s4_unity.png")),
-]
-for x, y, cap, path in cells:
-    text(s4, x, y, 6.1, 0.3, [[(cap, {"bold": True, "color": BLUE})]], size=12)
-    if path.endswith("s4_unity.png"):
-        picture(s4, path, x, y + 0.35, h=2.25)  # 세로가 길어 높이로 맞춘다
-    else:
-        picture(s4, path, x, y + 0.35, w=6.1)
+# 왼쪽: 그래프 2개 (각 그래프 아래에 선 설명이 들어 있다)
+text(s4, 0.48, 1.55, 6.0, 0.3, [[("오류 제거: 몸에 가려진 왼팔의 지그재그가 사라졌다 (왼손목)", {"bold": True, "color": BLUE})]], size=12)
+picture(s4, fig("cmp2_zoom_2.png"), 0.48, 1.9, w=6.0)
+text(s4, 0.48, 4.35, 6.0, 0.3, [[("진짜 동작 보존: 팔로스루 때 차는 발의 움직임은 거의 그대로다 (오른발끝)", {"bold": True, "color": BLUE})]], size=12)
+picture(s4, fig("cmp2_zoom_3.png"), 0.48, 4.7, w=6.0)
+
+# 오른쪽: Unity 화면, 같은 프레임의 보정 전/후
+text(s4, 6.75, 1.55, 6.1, 0.3, [[("Unity 화면: 같은 프레임의 보정 전과 추가 보정 후", {"bold": True, "color": BLUE})]], size=12)
+picture(s4, fig("unity_pairs.png"), 6.75, 1.95, h=5.3)
+text(s4, 10.0, 2.5, 2.85, 2.0, [
+    [("14프레임 (팔 좌우 뒤바뀜)", {"bold": True})],
+    [("보정 전에는 두 발이 모여 있다. 추가 보정 후에는 디딤발이 앞, 차는 다리가 뒤로 벌어져 실제 동작과 같아진다", {})],
+], size=11)
+text(s4, 10.0, 5.1, 2.85, 2.0, [
+    [("20프레임 (다리 좌우 뒤바뀜)", {"bold": True})],
+    [("보정 전에는 무릎을 꿇은 듯 무너진다. 추가 보정 후에는 다리를 앞뒤로 벌린 차기 직전 자세가 이어진다", {})],
+], size=11)
+text(s4, 10.0, 6.9, 2.85, 0.4, [[("Unity 코드의 이동평균은 끄고 캡처 (한 프레임 오류가 흐려지지 않게)", {"color": GRAY})]], size=9.5)
 
 # ---------- 5. Results & Evaluation: 수치, 분석, 한계 ----------
 stats = [("4 프레임", "좌우 뒤바뀜을 되돌림", "팔 12·14·17, 다리 20"),

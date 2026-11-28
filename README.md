@@ -213,15 +213,19 @@ python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_01
 수업 Unity 프로젝트의 BlazePose 장면에서, 두 CSV의 동작을 캐릭터에 입혀 나란히 비교했습니다. 비교한 CSV는 `_target.csv`(제공된 보정)와 `_extra.csv`(제공 + 추가 보정)입니다.
 
 - **결과 영상**: [`unity_compare.mp4`](data/figures/7mlc_shoot_0151_0155/unity_compare.mp4) (왼쪽부터 원본 영상, 제공된 보정, 제공 + 추가 보정)
-- **확인되는 차이**: 차이는 크지 않습니다.
-  - 20프레임(차기 직전)에서 제공된 보정을 입힌 캐릭터는 두 다리가 거의 모여 있습니다.
-  - 추가 보정을 입힌 캐릭터는 다리를 앞뒤로 벌려, 디딤발이 앞이고 차는 다리가 뒤인 영상에 조금 더 가깝습니다.
+- **문제 장면**: 보정 전 데이터를 입힌 캐릭터는 18·19프레임까지 정상이다가, 다리 좌우가 뒤바뀐 20프레임에서 갑자기 무릎을 꿇은 듯 무너집니다.
+
+![Unity 문제 장면](data/figures/7mlc_shoot_0151_0155/unity_problem.png)
+
+- **보정 전후 비교**
+  - 14프레임: 보정 전에는 두 발이 모여 있습니다. 추가 보정 후에는 디딤발이 앞, 차는 다리가 뒤로 벌어져 실제 동작과 같아집니다.
+  - 20프레임: 보정 전에는 자세가 무너집니다. 추가 보정 후에는 다리를 앞뒤로 벌린 차기 직전 자세가 이어집니다.
   - 두 캐릭터 모두 영상만큼 다리를 크게 벌리지는 못합니다.
 
-![Unity 비교](data/figures/7mlc_shoot_0151_0155/unity_compare_stills.png)
+![Unity 보정 전후](data/figures/7mlc_shoot_0151_0155/unity_pairs.png)
 
 알아 둘 점이 세 가지 있습니다.
-- **Unity가 CSV를 불러올 때 앞뒤 2프레임 이동평균을 한 번 더 적용합니다** (`BlazePoseDataFile.ImportCSVData`). 두 CSV에 똑같이 적용되므로 비교에는 영향이 없습니다.
+- **수업 Unity 코드는 CSV를 불러올 때 앞뒤 2프레임 이동평균을 한 번 더 적용합니다** (`BlazePoseDataFile.ImportCSVData`). 그러면 한 프레임짜리 오류(20프레임 다리 뒤바뀜)가 흐려져서 잘 안 보입니다. 그래서 캡처할 때는 `-captureNoSmooth` 옵션으로 이 평균을 건너뛰고 CSV 좌표를 그대로 입혔습니다. 수업 코드는 고치지 않았습니다.
 - **Unity는 뼈의 방향과 엉덩이 위치만 캐릭터에 입힙니다.** 그래서 뼈 길이 고정의 효과는 Unity 화면에 드러나지 않습니다. 캐릭터의 뼈 길이는 모델에 고정되어 있기 때문입니다.
 - **캐릭터 자세가 원본 영상과 정확히 같지는 않습니다.** 이는 수업 Unity 코드의 리타게팅 방식에서 오는 한계입니다.
 
@@ -236,9 +240,9 @@ python report/build_report.py <수업 템플릿.pptx> data/figures/7mlc_shoot_01
 5. 아래 명령을 CSV마다 한 번씩 실행합니다.
 
 ```bash
-Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit \
+Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit -captureNoSmooth -captureSize 1920x1080 \
   -captureCsv data/processed/7mlc_shoot_0151_0155_target.csv -captureOut <PNG 폴더 1>
-Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit \
+Unity.exe -batchmode -projectPath <Unity 프로젝트 복사본> -executeMethod MotionCapture.Run -quit -captureNoSmooth -captureSize 1920x1080 \
   -captureCsv data/processed/7mlc_shoot_0151_0155_extra.csv -captureOut <PNG 폴더 2>
 
 python scripts/p1_6_unity_compare.py <PNG 폴더 1> <PNG 폴더 2>

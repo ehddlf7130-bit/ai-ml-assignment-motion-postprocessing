@@ -5,6 +5,7 @@
 //     -captureCsv <CSV 파일 경로> -captureOut <PNG 저장 폴더>
 //     [-captureFrames 0-449] [-captureSize 1280x720]
 //     [-captureCamPos x,y,z -captureCamLook x,y,z]   (없으면 장면의 Main Camera 그대로)
+//     [-captureNoSmooth]   (수업 코드가 불러올 때 하는 이동평균을 건너뛴다)
 using System;
 using System.IO;
 using System.Reflection;
@@ -46,6 +47,17 @@ public static class MotionCapture
         bool ok = (bool)load.Invoke(data, new object[] { Path.GetDirectoryName(csv), Path.GetFileName(csv) });
         if (!ok) throw new Exception("CSV 를 찾지 못했습니다: " + csv);
         data.ImportCSVData(0, 1.0f);   // 수업 코드의 이동평균도 여기서 그대로 적용된다
+        if (Array.IndexOf(Environment.GetCommandLineArgs(), "-captureNoSmooth") >= 0)
+        {
+            // 수업 코드의 앞뒤 2프레임 이동평균을 건너뛰고 CSV 좌표를 그대로 쓴다 (한 프레임짜리 오류가 흐려지지 않게)
+            string[] lines = File.ReadAllLines(csv);
+            foreach (var key in new System.Collections.Generic.List<int>(data.frameDict.Keys))
+                for (int j = 0; j < 33; j++)
+                {
+                    string[] v = lines[1 + key * 33 + j].Split(',');
+                    data.frameDict[key][j] = new Vector3(float.Parse(v[2]), float.Parse(v[3]), float.Parse(v[4]));
+                }
+        }
         ext._BlazeMotionData = data;
 
         ext.skel_build_bp = ScriptableObject.CreateInstance<BlazePoseSkeletonBuilder>();

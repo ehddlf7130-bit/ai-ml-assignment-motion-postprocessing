@@ -152,19 +152,36 @@ ZOOMS = [("오류: 20프레임에서 왼다리와 오른다리가 뒤바뀜 (왼
          ("오류: 달려오는 동안 몸에 가려진 왼팔이 프레임마다 튐 (왼손목)", 15, 0, 30, 1),
          ("진짜 동작 보존: 공을 찬 뒤 오른발이 앞으로 뻗는 팔로스루 (오른발끝)", 32, 28, 50, 2),
          ("부작용: 차기 직전 오른발을 뒤로 든 높이가 낮아짐 (오른발끝)", 32, 10, 36, 1)]
-fig, axes = plt.subplots(len(ZOOMS), 1, figsize=(12, 12))
-for ax, (title, j, lo, hi, k) in zip(axes, ZOOMS):
+from matplotlib.patches import Patch
+
+
+def draw_zoom(ax, title, j, lo, hi, k):
     r = hip_centered(raw)[lo:hi, j]
     k = int(np.ptp(r, axis=0).argmax()) if k is None else k
-    for name, s in V.items():
-        ax.plot(t[lo:hi], hip_centered(s)[lo:hi, j, k], color=COLORS[name], lw=1.5,
-                marker=".", label=LABELS[name], ls="--" if name == "provided" else "-")
+    # 엉덩이 기준 좌표에서는 원본과 제공된 보정이 같은 값이라 한 선으로 그린다
+    ax.plot(t[lo:hi], hip_centered(V["provided"])[lo:hi, j, k], color=COLORS["provided"], lw=2,
+            marker=".", label="보정 전 (원본 = 제공된 보정)")
+    ax.plot(t[lo:hi], hip_centered(V["provided + extra"])[lo:hi, j, k], color=COLORS["provided + extra"],
+            lw=2.5, marker=".", label="추가 보정 후")
     shade(ax, lo, hi)
+    handles, _ = ax.get_legend_handles_labels()
+    ax.legend(handles + [Patch(color="red", alpha=0.12, label="추가 보정이 오류로 보고 고친 프레임")],
+              [h.get_label() for h in handles] + ["추가 보정이 오류로 보고 고친 프레임"],
+              loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=3, fontsize=11, frameon=False)  # 선을 가리지 않게 아래 바깥에
     ax.set_title(f"{title}: {AXES[k]} 좌표, {lo}–{hi - 1}프레임", fontsize=14)
-    ax.set_ylabel(f"{AXES[k]} (m)"); ax.grid(alpha=0.3)
-axes[0].legend(loc="upper right", ncol=3)
-axes[-1].set_xlabel("시간 (초)   빨간 띠 = 추가 보정이 오류로 보고 고친 프레임")
+    ax.set_ylabel(f"{AXES[k]} (m)"); ax.set_xlabel("시간 (초)"); ax.grid(alpha=0.3)
+
+
+fig, axes = plt.subplots(len(ZOOMS), 1, figsize=(12, 15))
+for ax, z in zip(axes, ZOOMS):
+    draw_zoom(ax, *z)
 fig.tight_layout(); fig.savefig(os.path.join(OUT, "cmp2_joint_zoom.png"), dpi=120); plt.close(fig)
+# PPT용: 한 장씩 작은 크기로 저장해서, 슬라이드에 넣었을 때 범례와 글자가 읽히게 한다
+for i, (title, *rest) in enumerate(ZOOMS, 1):
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    draw_zoom(ax, title.split(" (")[0], *rest)   # 제목의 괄호(관절 이름)는 슬라이드 설명으로 대신한다
+    ax.title.set_fontsize(13)
+    fig.tight_layout(); fig.savefig(os.path.join(OUT, f"cmp2_zoom_{i}.png"), dpi=150, bbox_inches="tight"); plt.close(fig)
 
 # ---------- 그림 3: 뼈 길이 ----------
 fig, axes = plt.subplots(4, 1, figsize=(12, 10), sharex=True)
